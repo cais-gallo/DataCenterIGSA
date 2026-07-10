@@ -1,0 +1,20 @@
+{
+    "name": "igsamedical/humancore",
+    "description": "Sistema de Control Humano",
+    "autoload": {
+        "psr-4": {
+            "Igsamedical\\Humancore\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Ivonne BaFlo",
+            "email": "ivonne.baflo@gmail.com"
+        }
+    ],
+    "require": {
+        "picqer/php-barcode-generator": "^3.2",
+        "dompdf/dompdf": "^3.1",
+        "phpmailer/phpmailer": "^7.0"
+    }
+}

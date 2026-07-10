@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="shortcut icon" href="/DataCenterIGSA/images/favicon.ico" />
+  <title>Dashboard HUMANIGSA</title>
+
+  <!-- CSS externo (puedes moverlo a styles.css) -->
+  <style>
+    /* ===== RESET Y BASE ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: #0b0e1a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    /* ===== FONDO ANIMADO: RED NEURONAL (canvas) ===== */
+    #neuralCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      background: radial-gradient(circle at 30% 40%, #12162a, #05070e);
+    }
+
+    /* ===== CONTENEDOR PRINCIPAL ===== */
+    .dashboard {
+      position: relative;
+      width: 920px;
+      height: 920px;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* ===== IMAGEN CENTRAL ===== */
+    .centro {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;  /* permite clics en botones detrás (opcional) */
+    }
+    .centro img {
+      width: 650px;
+      transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+      filter: drop-shadow(0 0 30px rgba(0, 20, 255, 0.25)) drop-shadow(0 0 60px rgba(100, 0, 255, 0.15));
+      border-radius: 40px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(2px);
+      padding: 6px;
+    }
+    .centro img:hover {
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+
+    /* ===== BOTONES ===== */
+    .btn {
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 30, 60, 0.25);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      color: #f0f4ff;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.3;
+      padding: 0 6px;
+      word-break: break-word;
+      user-select: none;
+    }
+    .btn:hover {
+      transform: scale(1.12);
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 40px rgba(100, 180, 255, 0.4), 0 0 80px rgba(80, 0, 255, 0.2);
+      color: #fff;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ===== POSICIONES ===== */
+    .arriba   { top: 0; left: 50%; transform: translateX(-50%); }
+    .abajo    { bottom: 0; left: 50%; transform: translateX(-50%); }
+    .izquierda{ top: 50%; left: 0; transform: translateY(-50%); }
+    .derecha  { top: 50%; right: 0; transform: translateY(-50%); }
+    .supIzq   { top: 90px; left: 90px; }
+    .supDer   { top: 90px; right: 90px; }
+    .infIzq   { bottom: 90px; left: 90px; }
+    .infDer   { bottom: 90px; right: 90px; }
+
+    /* laterales extra */
+    .izq1 { top: 180px; left: -140px; }
+    .izq2 { top: 385px; left: -170px; }
+    .izq3 { bottom: 180px; left: -140px; }
+    .der1 { top: 180px; right: -140px; }
+    .der2 { top: 385px; right: -170px; }
+    .der3 { bottom: 180px; right: -140px; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1100px) {
+      .dashboard { transform: scale(0.8); }
+    }
+    @media (max-width: 800px) {
+      .dashboard { transform: scale(0.6); }
+    }
+    @media (max-width: 600px) {
+      .dashboard { transform: scale(0.45); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CANVAS para fondo de red neuronal -->
+  <canvas id="neuralCanvas"></canvas>
+
+  <!-- DASHBOARD -->
+  <div class="dashboard">
+
+    <!-- IMAGEN CENTRAL -->
+    <div class="centro">
+      <img src="/DataCenterIGSA/images/DashboardIGSAM.png" alt="Dashboard HUMANIGSA" />
+    </div>
+
+    <!-- BOTONES (con links) -->
+    <button class="btn arriba" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=b7998427-170f-4ff6-b985-04dcc60dd465&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">ALIMENTOS</button>
+    <button class="btn abajo"></button>
+    <button class="btn izquierda" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=dc4bc939-7e4e-4d5e-89d5-57636e624bbf&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">INFORMÁTICA</button>
+    <button class="btn derecha" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=f93de913-ef39-4b05-9e9b-1dbac101962a&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">PORTERÍA</button>
+    <button class="btn supIzq" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=6c2836c7-829d-4fc2-bd02-cb27e3679e76&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">ALMACÉN</button>
+    <button class="btn supDer" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=ea2a2feb-0f83-4764-9b81-62f8447a50f5&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">CAU</button>
+    <button class="btn infIzq" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=32fbeb7f-7042-456b-8df6-8f6b2b14e055&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">TELE<br>COMUNICA<br>CIONES</button>
+    <button class="btn infDer" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=b3985a38-4e20-4690-af8e-46a9728534c9&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">ROPERÍA</button>
+
+    <!-- NUEVOS IZQUIERDA -->
+    <button class="btn izq1" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=49ef96ce-357d-4b65-be23-682e4db1c819&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">LOGISTICA</button>
+    <button class="btn izq2" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=2aff007f-43fb-4b91-a273-e4e2092772b1&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">HEMODIÁLISIS</button>
+    <button class="btn izq3" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=eade1289-bc43-4ad2-a3ce-e89a38447115&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">SEGURIDAD</button>
+
+    <!-- NUEVOS DERECHA -->
+    <button class="btn der1" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=434fbfc5-e0e8-4cd7-984e-f209ade9c5af&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">MANTENIMIENTO</button>
+    <button class="btn der2" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=96eedc12-41eb-4267-ad1a-ab65c1097b8d&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">CRM</button>
+    <button class="btn der3" onclick="window.open('https://app.powerbi.com/reportEmbed?reportId=251a1eda-2f33-4e93-ba43-2f2954300e14&autoAuth=true&ctid=b16d289b-fa4c-4578-accd-b308f19bbeb5','_blank')">BIOMÉDICA</button>
+
+  </div>
+
+  <!-- ====== JavaScript: Red Neuronal Animada ====== -->
+  <script>
+    (function() {
+      const canvas = document.getElementById('neuralCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Ajustar tamaño al viewport
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ---------- CONFIGURACIÓN ----------
+      const NODES_COUNT = 100;              // cantidad de neuronas
+      const MAX_DIST = 150;                // distancia máxima para dibujar conexión
+      const SPEED = 0.4;                  // velocidad de movimiento
+
+      // Colores (tonos azul/violeta)
+      const COLOR_NODE = 'rgba(140, 180, 255, 0.8)';
+      const COLOR_LINE = 'rgba(100, 150, 255, '; // se completa con opacidad
+
+      // Crear nodos con posición aleatoria y velocidad
+      let nodes = [];
+      for (let i = 0; i < NODES_COUNT; i++) {
+        nodes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * SPEED * 1.2,
+          vy: (Math.random() - 0.5) * SPEED * 1.2,
+          radius: 1.5 + Math.random() * 2.5,
+        });
+      }
+
+      // ---------- ANIMACIÓN ----------
+      function drawNeuralNetwork() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Dibujar conexiones (líneas) primero (detrás)
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = nodes[i].x - nodes[j].x;
+            const dy = nodes[i].y - nodes[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < MAX_DIST) {
+              // opacidad inversamente proporcional a la distancia
+              const opacity = 0.25 * (1 - dist / MAX_DIST);
+              ctx.beginPath();
+              ctx.moveTo(nodes[i].x, nodes[i].y);
+              ctx.lineTo(nodes[j].x, nodes[j].y);
+              ctx.strokeStyle = COLOR_LINE + opacity + ')';
+              ctx.lineWidth = 0.6 + 0.8 * (1 - dist / MAX_DIST);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Dibujar nodos (encima)
+        for (let n of nodes) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+          ctx.fillStyle = COLOR_NODE;
+          ctx.shadowColor = 'rgba(120, 180, 255, 0.6)';
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          // brillo interior
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.arc(n.x - 1, n.y - 1, n.radius * 0.3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+          ctx.fill();
+        }
+
+        // Mover nodos (rebotar en bordes)
+        for (let n of nodes) {
+          n.x += n.vx;
+          n.y += n.vy;
+
+          // rebote suave en los bordes
+          if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+          if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+
+          // evitar que se salgan completamente
+          n.x = Math.min(Math.max(n.x, 0), canvas.width);
+          n.y = Math.min(Math.max(n.y, 0), canvas.height);
+        }
+
+        requestAnimationFrame(drawNeuralNetwork);
+      }
+
+      drawNeuralNetwork();
+
+      // ---------- REINICIAR EN RESIZE (opcional) ----------
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        // reposicionar nodos dentro del nuevo tamaño (opcional)
+        for (let n of nodes) {
+          n.x = Math.min(n.x, canvas.width);
+          n.y = Math.min(n.y, canvas.height);
+        }
+      });
+
+    })();
+  </script>
+
+</body>
+</html>

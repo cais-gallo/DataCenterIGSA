@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGSA DataCenter</title>
+    
+    <style>
+        /* ========================================
+               RESET Y BASE
+            ======================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background: #080c1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* ========================================
+               FONDO CANVAS (Red Neuronal)
+            ======================================== */
+        #neuralCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(ellipse at 30% 30%, #111833, #060a16);
+        }
+
+        /* ========================================
+               CONTENEDOR PRINCIPAL
+            ======================================== */
+        .dashboard {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* ========================================
+               LOGO CENTRAL
+            ======================================== */
+        .logo-container {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            pointer-events: none;
+            width: 860px;
+            height: 860px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-container img {
+            width: 100%;
+            height: auto;
+            max-width: 460px;
+            filter: drop-shadow(0 0 80px rgba(60, 120, 255, 0.25));
+            animation: pulseLogo 4s ease-in-out infinite;
+        }
+
+        @keyframes pulseLogo {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.9; }
+        }
+
+        /* ========================================
+               NODOS (Botones)
+            ======================================== */
+        .node {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            background: rgba(12, 20, 44, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 
+                0 0 60px rgba(60, 120, 255, 0.08),
+                0 0 120px rgba(60, 120, 255, 0.04),
+                inset 0 0 80px rgba(60, 120, 255, 0.04);
+            color: #e8f0ff;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.9), 0 0 40px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 12px;
+            white-space: nowrap;
+            user-select: none;
+            z-index: 3;
+            will-change: transform;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        /* Anillo brillante exterior */
+        .node::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                rgba(80, 160, 255, 0) 0%,
+                rgba(80, 160, 255, 0.25) 20%,
+                rgba(160, 80, 255, 0.15) 40%,
+                rgba(80, 200, 255, 0.25) 60%,
+                rgba(80, 160, 255, 0) 100%
+            );
+            opacity: 0.4;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Brillo interno pulsante */
+        .node::after {
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: -60%;
+            width: 220%;
+            height: 220%;
+            background: radial-gradient(circle at 30% 25%, 
+                        rgba(255, 255, 255, 0.08), 
+                        transparent 60%);
+            pointer-events: none;
+            transition: all 0.6s ease;
+            animation: nodeGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes nodeGlow {
+            0% { transform: scale(0.8); opacity: 0.3; }
+            100% { transform: scale(1.3); opacity: 0.8; }
+        }
+
+        /* ========================================
+               ESTADOS DEL NODO
+            ======================================== */
+
+        /* HOVER */
+        .node:hover {
+            transform: scale(1.3) !important;
+            background: rgba(20, 40, 80, 0.85);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            box-shadow: 
+                0 0 80px rgba(60, 140, 255, 0.25),
+                0 0 160px rgba(60, 140, 255, 0.08),
+                inset 0 0 100px rgba(60, 140, 255, 0.06);
+            text-shadow: 0 0 50px rgba(100, 180, 255, 0.4), 0 0 100px rgba(100, 180, 255, 0.2);
+            z-index: 10;
+        }
+
+        .node:hover::before {
+            opacity: 1;
+            animation: spinRing 3s linear infinite;
+        }
+
+        @keyframes spinRing {
+            to { transform: rotate(360deg); }
+        }
+
+        .node:hover::after {
+            transform: scale(1.8);
+            opacity: 0.8;
+        }
+
+        /* ACTIVE */
+        .node:active {
+            transform: scale(0.85) !important;
+            transition-duration: 0.08s;
+        }
+
+        /* ========================================
+               VARIANTES DE COLOR
+            ======================================== */
+        .node-blue {
+            border-color: rgba(60, 140, 255, 0.4);
+            box-shadow: 0 0 80px rgba(60, 140, 255, 0.08), 0 0 160px rgba(60, 140, 255, 0.04);
+            background: rgba(12, 24, 56, 0.75);
+        }
+        .node-blue:hover {
+            box-shadow: 0 0 100px rgba(60, 140, 255, 0.3), 0 0 200px rgba(60, 140, 255, 0.1);
+            border-color: rgba(60, 140, 255, 0.8);
+        }
+
+        .node-purple {
+            border-color: rgba(160, 60, 255, 0.4);
+            box-shadow: 0 0 80px rgba(160, 60, 255, 0.08), 0 0 160px rgba(160, 60, 255, 0.04);
+            background: rgba(24, 12, 56, 0.75);
+        }
+        .node-purple:hover {
+            box-shadow: 0 0 100px rgba(160, 60, 255, 0.3), 0 0 200px rgba(160, 60, 255, 0.1);
+            border-color: rgba(160, 60, 255, 0.8);
+        }
+
+        .node-cyan {
+            border-color: rgba(0, 200, 255, 0.4);
+            box-shadow: 0 0 80px rgba(0, 200, 255, 0.08), 0 0 160px rgba(0, 200, 255, 0.04);
+            background: rgba(8, 28, 48, 0.75);
+        }
+        .node-cyan:hover {
+            box-shadow: 0 0 100px rgba(0, 200, 255, 0.3), 0 0 200px rgba(0, 200, 255, 0.1);
+            border-color: rgba(0, 200, 255, 0.8);
+        }
+
+        .node-pink {
+            border-color: rgba(255, 60, 180, 0.4);
+            box-shadow: 0 0 80px rgba(255, 60, 180, 0.08), 0 0 160px rgba(255, 60, 180, 0.04);
+            background: rgba(48, 8, 36, 0.75);
+        }
+        .node-pink:hover {
+            box-shadow: 0 0 100px rgba(255, 60, 180, 0.3), 0 0 200px rgba(255, 60, 180, 0.1);
+            border-color: rgba(255, 60, 180, 0.8);
+        }
+
+        .node-green {
+            border-color: rgba(0, 255, 150, 0.4);
+            box-shadow: 0 0 80px rgba(0, 255, 150, 0.08), 0 0 160px rgba(0, 255, 150, 0.04);
+            background: rgba(8, 40, 28, 0.75);
+        }
+        .node-green:hover {
+            box-shadow: 0 0 100px rgba(0, 255, 150, 0.3), 0 0 200px rgba(0, 255, 150, 0.1);
+            border-color: rgba(0, 255, 150, 0.8);
+        }
+
+        .node-orange {
+            border-color: rgba(255, 160, 0, 0.4);
+            box-shadow: 0 0 80px rgba(255, 160, 0, 0.08), 0 0 160px rgba(255, 160, 0, 0.04);
+            background: rgba(48, 32, 8, 0.75);
+        }
+        .node-orange:hover {
+            box-shadow: 0 0 100px rgba(255, 160, 0, 0.3), 0 0 200px rgba(255, 160, 0, 0.1);
+            border-color: rgba(255, 160, 0, 0.8);
+        }
+
+        /* ========================================
+               TAMAÑOS DE NODOS
+            ======================================== */
+        .node-large { width: 130px; height: 130px; font-size: 13px; }
+        .node-medium { width: 110px; height: 110px; font-size: 12px; }
+        .node-small { width: 95px; height: 95px; font-size: 11px; }
+        .node-tiny { width: 80px; height: 80px; font-size: 10px; }
+
+        /* ========================================
+               POSICIONES ORGÁNICAS
+            ======================================== */
+
+        /* Capa interna */
+        .pos-inner-1 { top: 38%; left: 28%; }
+        .pos-inner-2 { top: 5%; left: 50%; }	
+        .pos-inner-3 { top: 35%; right: 26%; }
+        .pos-inner-4 { bottom: 18%; left: 35%; }
+        .pos-inner-5 { bottom: 25%; right: 32%; }
+        .pos-inner-6 { top: 55%; right: 18%; }
+        .pos-inner-7 { bottom: 28%; left: 18%; }
+
+        /* Capa media */
+        .pos-mid-1 { top: 8%; left: 20%; }
+        .pos-mid-2 { top: 6%; right: 16%; }
+        .pos-mid-3 { bottom: 8%; left: 18%; }
+        .pos-mid-4 { bottom: 6%; right: 40%; }
+        .pos-mid-5 { top: 25%; left: 6%; }
+        .pos-mid-6 { top: 20%; right: 6%; }
+        .pos-mid-7 { bottom: 22%; left: 6%; }
+        .pos-mid-8 { bottom: 18%; right: 6%; }
+
+        /* ========================================
+               LÍNEAS DE CONEXIÓN - MÁS VISIBLES
+            ======================================== */
+        .connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .connections svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* CONEXIÓN NODO → LOGO (más gruesa y visible) */
+        .connections line.logo-connection {
+            stroke-width: 2.5;
+            stroke-dasharray: 2, 8;
+            transition: stroke 0.6s ease, stroke-width 0.4s ease, stroke-dasharray 0.6s ease;
+        }
+
+        /* CONEXIÓN NODO → NODO (sutil) */
+        .connections line.node-connection {
+            stroke-width: 0.8;
+            stroke-dasharray: none;
+            stroke: rgba(80, 160, 255, 0.04);
+        }
+
+        /* ========================================
+               RESPONSIVE
+            ======================================== */
+        @media (max-width: 1200px) {
+            .logo-container { width: 220px; height: 220px; }
+            .logo-container img { max-width: 220px; }
+            .node-large { width: 110px; height: 110px; font-size: 11px; }
+            .node-medium { width: 95px; height: 95px; font-size: 10px; }
+            .node-small { width: 80px; height: 80px; font-size: 9px; }
+            .node-tiny { width: 70px; height: 70px; font-size: 8px; }
+        }
+
+        @media (max-width: 992px) {
+            .logo-container { width: 180px; height: 180px; }
+            .logo-container img { max-width: 180px; }
+            .node-large { width: 90px; height: 90px; font-size: 10px; }
+            .node-medium { width: 80px; height: 80px; font-size: 9px; }
+            .node-small { width: 70px; height: 70px; font-size: 8px; }
+            .node-tiny { width: 60px; height: 60px; font-size: 7px; }
+            .connections line.logo-connection { stroke-width: 2; }
+        }
+
+        @media (max-width: 768px) {
+            .logo-container { width: 130px; height: 130px; }
+            .logo-container img { max-width: 130px; }
+            .node-large { width: 70px; height: 70px; font-size: 8px; }
+            .node-medium { width: 60px; height: 60px; font-size: 7px; }
+            .node-small { width: 55px; height: 55px; font-size: 7px; }
+            .node-tiny { width: 50px; height: 50px; font-size: 6px; }
+            .connections { display: none; }
+        }
+
+        @media (max-width: 480px) {
+            .logo-container { width: 90px; height: 90px; }
+            .logo-container img { max-width: 90px; }
+            .node-large { width: 55px; height: 55px; font-size: 7px; }
+            .node-medium { width: 50px; height: 50px; font-size: 6px; }
+            .node-small { width: 45px; height: 45px; font-size: 6px; }
+            .node-tiny { width: 40px; height: 40px; font-size: 5px; }
+            .node { border-width: 1.5px; padding: 0 4px; white-space: normal; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== CANVAS FONDO ===== -->
+    <canvas id="neuralCanvas"></canvas>
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="dashboard">
+
+        <!-- ===== LÍNEAS DE CONEXIÓN ===== -->
+        <div class="connections" id="connectionsContainer">
+            <svg id="connectionsSvg"></svg>
+        </div>
+
+        <!-- ===== LOGO CENTRAL ===== -->
+        <div class="logo-container" id="logoCenter">
+            <img src="/DataCenterIGSA/images/DashboardIGSAM.png" alt="HUMANIGSA" />
+        </div>
+
+        <!-- ===== NODOS ===== -->
+
+        <!-- Capa interna -->
+        <div class="node node-large node-blue pos-inner-1" data-url="https://app.powerbi.com/view?r=eyJrIjoiMjM5MGEyMDItOTAwMS00NTY0LTgwMWQtMzMzMzA5OGQ4ZjZmIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            ALIMENTOS
+        </div>
+
+        <div class="node node-medium node-purple pos-inner-2" data-url="https://app.powerbi.com/view?r=eyJrIjoiNjgzYjk4YzEtNWFjMC00NDlhLWI2N2MtY2FhNjdlOTIwMjQyIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            INFORMÁTICA
+        </div>
+
+        <div class="node node-large node-cyan pos-inner-3" data-url="https://app.powerbi.com/view?r=eyJrIjoiZTE5ZWM5MTUtMGQzMS00YjQxLWI1NmUtMDAzMWQ3YTU5ZDk1IiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            PORTERÍA
+        </div>
+
+        <div class="node node-medium node-green pos-inner-4" data-url="https://app.powerbi.com/view?r=eyJrIjoiNWIxNjQwZDEtNmE2YS00OTJkLTgzMjYtZTAyNjMzYzQyMDNiIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            ALMACÉN
+        </div>
+
+        <div class="node node-small node-pink pos-inner-5" data-url="https://app.powerbi.com/view?r=eyJrIjoiYWU2MTk0ZmEtNjU4NC00ZTY5LThiZTUtYTI0Yzc0NTJmYzU3IiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            CAU
+        </div>
+
+        <div class="node node-tiny node-orange pos-inner-6" data-url="https://app.powerbi.com/view?r=eyJrIjoiYWUwNzEzMTQtYjIyYi00NDdhLWE4OTUtZGJlNGZiM2RlOGQ3IiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            TELECOM
+        </div>
+
+        <div class="node node-medium node-pink pos-inner-7" data-url="https://app.powerbi.com/view?r=eyJrIjoiODBiM2ZkMjgtMjY1NS00MmQ4LTkxZDAtMDcwOTllNjgyZDMxIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            ROPERÍA
+        </div>
+
+        <!-- Capa media -->
+        <div class="node node-large node-pink pos-mid-1" data-url="">
+            LIMPIEZA Y <br>
+			JARDINERIA
+        </div>
+
+        <div class="node node-medium node-green pos-mid-2" data-url="https://app.powerbi.com/view?r=eyJrIjoiYzM3OWU5NmItNTk5Ny00NzA0LTljOTItMGRmMWMyYjBkOWQzIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            HEMODIÁLISIS
+        </div>
+
+        <div class="node node-small node-blue pos-mid-3" data-url="https://app.powerbi.com/view?r=eyJrIjoiNGVhY2ZkN2YtNmJkNi00ZGNiLTk2MjEtYzY0ODg3MGIxMjdiIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            SEGURIDAD
+        </div>
+
+        <div class="node node-large node-purple pos-mid-4" data-url="https://app.powerbi.com/view?r=eyJrIjoiOWU5NzFkMjItMzY5Ny00NTY1LWE1NzktZjgzOTBiNTUyZWRmIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            MANTENIMIENTO
+        </div>
+
+        <div class="node node-medium node-green pos-mid-5" data-url="https://app.powerbi.com/view?r=eyJrIjoiMTM4MmZkOTMtMjVlMy00NTFhLWExOWItMGRhMDFkZTM5ZWJjIiwidCI6ImIxNmQyODliLWZhNGMtNDU3OC1hY2NkLWIzMDhmMTliYmViNSIsImMiOjR9">
+            CRM
+        </div>
+
+        <div class="node node-small node-pink pos-mid-6" data-url="">
+            LABORATORIO
+        </div>
+
+    </div>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        // ========================================
+        // 1. FONDO DE RED NEURONAL ANIMADA
+        // ========================================
+        (function() {
+            const canvas = document.getElementById('neuralCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const CONFIG = {
+                nodeCount: 140,
+                maxDistance: 180,
+                speed: 0.3,
+                nodeMinRadius: 0.8,
+                nodeMaxRadius: 2.8,
+                opacityMin: 0.08,
+                opacityMax: 0.3,
+                colorPrimary: '80, 160, 255',
+                colorSecondary: '160, 80, 255',
+                colorTertiary: '80, 200, 255',
+            };
+
+            let nodes = [];
+            let w, h;
+
+            function resize() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function initNodes() {
+                nodes = [];
+                for (let i = 0; i < CONFIG.nodeCount; i++) {
+                    nodes.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        vx: (Math.random() - 0.5) * CONFIG.speed * 1.6,
+                        vy: (Math.random() - 0.5) * CONFIG.speed * 1.6,
+                        radius: CONFIG.nodeMinRadius + Math.random() * (CONFIG.nodeMaxRadius - CONFIG.nodeMinRadius),
+                        brightness: 0.4 + Math.random() * 0.6,
+                    });
+                }
+            }
+            initNodes();
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+
+                const { maxDistance, opacityMin, opacityMax } = CONFIG;
+
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const dx = nodes[i].x - nodes[j].x;
+                        const dy = nodes[i].y - nodes[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist < maxDistance) {
+                            const factor = 1 - dist / maxDistance;
+                            const opacity = (opacityMin + (opacityMax - opacityMin) * factor) *
+                                (nodes[i].brightness * nodes[j].brightness);
+
+                            const grad = ctx.createLinearGradient(
+                                nodes[i].x, nodes[i].y,
+                                nodes[j].x, nodes[j].y
+                            );
+                            grad.addColorStop(0, `rgba(${CONFIG.colorPrimary}, ${opacity})`);
+                            grad.addColorStop(0.5, `rgba(${CONFIG.colorSecondary}, ${opacity * 0.7})`);
+                            grad.addColorStop(1, `rgba(${CONFIG.colorTertiary}, ${opacity})`);
+
+                            ctx.beginPath();
+                            ctx.moveTo(nodes[i].x, nodes[i].y);
+                            ctx.lineTo(nodes[j].x, nodes[j].y);
+                            ctx.strokeStyle = grad;
+                            ctx.lineWidth = 0.4 + 1.2 * factor;
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                for (const n of nodes) {
+                    const rad = n.radius * 2.4;
+                    const grad = ctx.createRadialGradient(
+                        n.x - 1, n.y - 1, 0,
+                        n.x, n.y, rad
+                    );
+                    grad.addColorStop(0, `rgba(200, 230, 255, ${0.5 * n.brightness})`);
+                    grad.addColorStop(0.4, `rgba(140, 180, 255, ${0.25 * n.brightness})`);
+                    grad.addColorStop(1, `rgba(40, 60, 180, 0)`);
+
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(220, 240, 255, ${0.5 * n.brightness})`;
+                    ctx.shadowColor = `rgba(100, 180, 255, ${0.3 * n.brightness})`;
+                    ctx.shadowBlur = 15;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+
+                for (const n of nodes) {
+                    n.x += n.vx;
+                    n.y += n.vy;
+
+                    if (n.x < 0 || n.x > w) n.vx *= -1;
+                    if (n.y < 0 || n.y > h) n.vy *= -1;
+
+                    n.x = Math.min(Math.max(n.x, 0), w);
+                    n.y = Math.min(Math.max(n.y, 0), h);
+                }
+
+                requestAnimationFrame(draw);
+            }
+
+            draw();
+
+            window.addEventListener('resize', () => {
+                resize();
+                for (const n of nodes) {
+                    n.x = Math.min(n.x, w);
+                    n.y = Math.min(n.y, h);
+                }
+            });
+
+        })();
+
+
+        // ========================================
+        // 2. LÍNEAS DE CONEXIÓN - TODOS LOS NODOS CONECTADOS AL LOGO
+        // ========================================
+        (function() {
+            const nodes = document.querySelectorAll('.node');
+            const logo = document.getElementById('logoCenter');
+            const svg = document.getElementById('connectionsSvg');
+            const container = document.getElementById('connectionsContainer');
+
+            // Colores para las conexiones según el tipo de nodo
+            const nodeColors = {
+                'node-blue': '60, 140, 255',
+                'node-purple': '160, 60, 255',
+                'node-cyan': '0, 200, 255',
+                'node-pink': '255, 60, 180',
+                'node-green': '0, 255, 150',
+                'node-orange': '255, 160, 0'
+            };
+
+            function getNodeColor(node) {
+                for (const [className, color] of Object.entries(nodeColors)) {
+                    if (node.classList.contains(className)) {
+                        return color;
+                    }
+                }
+                return '80, 160, 255'; // default
+            }
+
+            function updateConnections() {
+                const rect = container.getBoundingClientRect();
+                const logoRect = logo.getBoundingClientRect();
+                
+                // Centro del logo
+                const logoX = logoRect.left + logoRect.width / 2 - rect.left;
+                const logoY = logoRect.top + logoRect.height / 2 - rect.top;
+
+                const nodePositions = [];
+                nodes.forEach(node => {
+                    const r = node.getBoundingClientRect();
+                    nodePositions.push({
+                        x: r.left + r.width / 2 - rect.left,
+                        y: r.top + r.height / 2 - rect.top,
+                        el: node,
+                        color: getNodeColor(node)
+                    });
+                });
+
+                let lines = '';
+
+                // ===== CONEXIONES NODO → LOGO: TODOS LOS NODOS =====
+                // Calculamos la distancia máxima posible en la pantalla
+                const maxPossibleDist = Math.sqrt(rect.width * rect.width + rect.height * rect.height);
+                
+                nodePositions.forEach(pos => {
+                    const dx = pos.x - logoX;
+                    const dy = pos.y - logoY;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // La opacidad varía según la distancia: más lejos = más tenue
+                    // Pero siempre visible (mínimo 0.05)
+                    const opacity = 0.05 + (1 - Math.min(dist / (maxPossibleDist * 0.6), 1)) * 0.45;
+                    
+                    // Grosor: más cerca = más grueso
+                    const strokeWidth = 0.8 + (1 - Math.min(dist / (maxPossibleDist * 0.6), 1)) * 2.2;
+                    
+                    // Color específico del nodo
+                    const color = pos.color;
+                    
+                    lines += `<line 
+                        class="logo-connection"
+                        x1="${pos.x}" 
+                        y1="${pos.y}" 
+                        x2="${logoX}" 
+                        y2="${logoY}" 
+                        style="stroke: rgba(${color}, ${opacity}); stroke-width: ${strokeWidth}; stroke-dasharray: 3, 6;"
+                    />`;
+                });
+
+                // ===== CONEXIONES NODO → NODO (sutiles) =====
+                const maxNodeDist = Math.min(rect.width, rect.height) * 0.25;
+                for (let i = 0; i < nodePositions.length; i++) {
+                    for (let j = i + 1; j < nodePositions.length; j++) {
+                        const dx = nodePositions[i].x - nodePositions[j].x;
+                        const dy = nodePositions[i].y - nodePositions[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist < maxNodeDist) {
+                            const opacity = 0.02 + (1 - dist / maxNodeDist) * 0.06;
+                            lines += `<line 
+                                class="node-connection"
+                                x1="${nodePositions[i].x}" 
+                                y1="${nodePositions[i].y}" 
+                                x2="${nodePositions[j].x}" 
+                                y2="${nodePositions[j].y}" 
+                                style="stroke: rgba(80, 160, 255, ${opacity}); stroke-width: 0.8; stroke-dasharray: none;"
+                            />`;
+                        }
+                    }
+                }
+
+                svg.innerHTML = lines;
+            }
+
+            // Actualizar al cargar y al redimensionar
+            window.addEventListener('load', () => {
+                setTimeout(updateConnections, 400);
+            });
+            window.addEventListener('resize', updateConnections);
+
+            // Actualizar al hacer hover en nodos
+            document.querySelectorAll('.node').forEach(node => {
+                node.addEventListener('mouseenter', () => {
+                    setTimeout(updateConnections, 100);
+                });
+                node.addEventListener('mouseleave', () => {
+                    setTimeout(updateConnections, 200);
+                });
+            });
+
+            // Actualizar periódicamente
+            setInterval(updateConnections, 2000);
+
+        })();
+
+
+        // ========================================
+        // 3. FUNCIÓN PARA ABRIR REPORTES
+        // ========================================
+        document.querySelectorAll('.node').forEach(node => {
+            node.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const url = this.getAttribute('data-url');
+                if (!url || url === '') {
+                    console.warn('URL vacía para este nodo');
+                    return;
+                }
+                window.open(url, '_blank');
+            });
+        });
+
+
+        // ========================================
+        // 4. ANIMACIÓN DE ENTRADA
+        // ========================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const nodes = document.querySelectorAll('.node');
+            nodes.forEach((node, index) => {
+                const delay = 100 + Math.random() * 600;
+                node.style.opacity = '0';
+                node.style.transform = `scale(0.3) rotate(${Math.random() * 60 - 30}deg)`;
+                setTimeout(() => {
+                    node.style.transition = 'all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                    node.style.opacity = '1';
+                    node.style.transform = 'scale(1) rotate(0deg)';
+                }, delay);
+            });
+        });
+    </script>
+
+</body>
+</html>
